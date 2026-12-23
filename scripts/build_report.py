@@ -10,7 +10,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from pypdf import PdfReader
 
 root=Path(__file__).resolve().parent.parent
-out=root/'output'
+out=root/'archive'/'research'
 pdfmetrics.registerFont(TTFont('Arial',r'C:\Windows\Fonts\arial.ttf'))
 pdfmetrics.registerFont(TTFont('Arial-Bold',r'C:\Windows\Fonts\arialbd.ttf'))
 pdfmetrics.registerFontFamily('Arial',normal='Arial',bold='Arial-Bold',italic='Arial',boldItalic='Arial-Bold')

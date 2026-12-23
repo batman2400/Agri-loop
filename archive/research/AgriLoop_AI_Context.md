@@ -14,7 +14,7 @@ The owner explicitly confirmed these five decisions in the current conversation:
 4. Fulfilment: buyer/recipient collection. No AgriLoop delivery fleet or promised platform-arranged delivery in the initial agreed model.
 5. Organization: a business with a free donation channel. A commission rate, subscription, payment method, company registration and sponsorship have not been selected or established.
 
-The human-facing companion is `pdf/AgriLoop_Complete_Project_Guide.pdf`, relative to this file. The full guide text is included below, so you do not need the PDF or conversation to understand the project. A more detailed technical proposal follows the guide.
+The human-facing companion is `AgriLoop_Complete_Project_Guide.pdf`, relative to this file. The full guide text is included below, so you do not need the PDF or conversation to understand the project. A more detailed technical proposal follows the guide.
 
 ## Source precedence and interpretation
 
@@ -554,7 +554,7 @@ L2. Team_Fade_Problem_Validation_Submission (1).pdf. Sections 1-9; reported find
 L3. Problem Validation Submission Template-B_ro2dUj.docx. Structure and seven-criterion rubric.
 L4. SDG Solutions Challenge 2026 Handbook.docx-C2yKyJ3Y (1).pdf. Roadmap and weights.
 L5. SDG Sprints 2026 Solution Concept Deck Template-BdR3L98D.pptx. Instructions and prompts.
-L6. AgriLoop_Verification_Report.md/.pdf, 18 October 2026, output folder. Previous analysis, not primary research.
+L6. AgriLoop_Verification_Report.md/.pdf, 18 October 2026, archive/research folder. Previous analysis, not primary research.
 L7. Pasted blueprint in the conversation. Proposed content requiring verification.
 L8. Owner decisions confirmed 24 October 2026. These control the current scope and stage.
 

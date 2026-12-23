@@ -41,47 +41,32 @@ AgriLoop is anchored on five foundational design decisions confirmed for the pro
 
 ---
 
-## 📁 Repository Structure & Key Deliverables
+## Web MVP planning
 
-This repository contains all official deliverables, pitch presentations, verification audits, technical specifications, and challenge documentation:
+Start with the [product requirements](docs/01-product-requirements.md) for the latest owner decisions. The first build targets a responsive website with simulated food and payments. Individuals and approved organizations can claim donations. Sales simulate payment to the vendor at pickup without commission.
 
-```
-├── README.md                                          # Project overview and repository documentation
-├── .gitignore                                         # Git ignore rules for clean repository hygiene
-│
-├── Fade_Submission1_ConceptDeck_Confirmed.pdf         # 🎯 Final Confirmed Concept Deck (PDF)
-├── Fade_Submission1_ConceptDeck.pdf                   # Concept Deck (Working Version PDF)
-├── TeamFade_ConceptDeck.pptx                          # Concept Deck Source (PowerPoint)
-│
-├── Fade_Submission1_Evaluation_Final.xlsx             # Checkpoint 2 Official Evaluation & Rubric Scoring
-├── Problem Validation Submission Template-B_ro2dUj.docx # Official SDG Challenge Validation Template
-├── SDG Solutions Challenge 2026 Handbook.docx-C2yKyJ3Y (1).pdf # Official Challenge Rules & Handbook
-├── SDG Sprints 2026 Solution Concept Deck Template-BdR3L98D.pptx # Official Concept Deck Template
-├── Team_Fade_Problem_Validation_Submission (1).pdf    # Checkpoint 2 Problem Validation Submission PDF
-│
-├── output/
-│   ├── Fade_Submission1_ConceptDeck_Confirmed.pptx    # 🎯 Final Confirmed Concept Deck (PowerPoint)
-│   ├── Fade_Submission1_ConceptDeck.pptx              # Concept Deck (Working Version PPTX)
-│   ├── AgriLoop_AI_Context.md                         # 🧠 Complete Handover, AI Context & Technical Specs
-│   ├── AgriLoop_Corrected_Rehearsal_Pack.md           # 🎤 Slide-by-slide Pitch Script & Jury Q&A Defense
-│   ├── AgriLoop_Verification_Report.md                # 🔍 12-page Submission-Readiness & Fact-Check Audit
-│   ├── AgriLoop_Verification_Report.pdf               # Formatted Verification Audit Report (PDF)
-│   └── pdf/
-│       └── AgriLoop_Complete_Project_Guide.pdf        # 📖 24-page Human-Facing Complete Project Guide
-│
-└── audit_work/
-    └── build_report.py                                # Automated ReportLab compiler for audit PDF
-```
+Continue with the [technical requirements](docs/02-technical-requirements.md), [architecture](docs/03-architecture.md), [implementation plan](docs/04-implementation-plan.md) and [UI/UX guide](docs/05-ui-ux.md). These documents describe planned work.
 
----
+## Repository guide
 
-## 📑 Core Documentation Highlights
+| Folder | Contents |
+| --- | --- |
+| [website/](website/) | Responsive web application workspace |
+| [docs/](docs/) | Current requirements, architecture, implementation plan and UI/UX |
+| [scripts/](scripts/) | [Verification report generator](scripts/build_report.py) |
+| [archive/challenge/](archive/challenge/) | Competition handbook and templates |
+| [archive/submissions/](archive/submissions/) | Confirmed concept deck, validation submission and evaluation workbook |
+| [archive/drafts/](archive/drafts/) | Earlier slide decks and exports |
+| [archive/pitch/](archive/pitch/) | [Pitch script and jury questions](archive/pitch/AgriLoop_Corrected_Rehearsal_Pack.md) |
+| [archive/research/](archive/research/) | Project guide, historical handover and verification reports |
 
-* **[Concept Deck (Confirmed)](Fade_Submission1_ConceptDeck_Confirmed.pdf):** 14-slide visual pitch presentation meeting all SDG Sprint guidelines, timing parameters, and font compliance.
-* **[Spoken Rehearsal Pack](output/AgriLoop_Corrected_Rehearsal_Pack.md):** Exact spoken pitch scripts calibrated at 130 words/minute for all 14 slides, paired with detailed defense answers for anticipated jury questions.
-* **[Complete Project Guide](output/pdf/AgriLoop_Complete_Project_Guide.pdf):** In-depth 24-page reference covering problem space, user journeys, food safety boundaries, and operational risks.
-* **[AI Context & Technical Specification](output/AgriLoop_AI_Context.md):** 750+ line self-contained architecture document detailing database schemas (PostgreSQL/Supabase), atomic stock locking, state transition tables, and API requirements.
-* **[Verification & Audit Report](output/AgriLoop_Verification_Report.md):** Independent audit reconciling statistical claims, arithmetic consistency, citation accuracy, and food-safety boundaries.
+### Project references
+
+- [Confirmed concept deck (PDF)](archive/submissions/Fade_Submission1_ConceptDeck_Confirmed.pdf) · [Editable PowerPoint](archive/submissions/Fade_Submission1_ConceptDeck_Confirmed.pptx)
+- [Project guide](archive/research/AgriLoop_Complete_Project_Guide.pdf) · [Historical handover](archive/research/AgriLoop_AI_Context.md)
+- [Verification report](archive/research/AgriLoop_Verification_Report.md) · [PDF](archive/research/AgriLoop_Verification_Report.pdf)
+
+Use the current planning documents for development decisions where earlier proposals differ.
 
 ---
 

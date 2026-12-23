@@ -19,8 +19,12 @@ Thumbs.db
 
 # Inspection & visual render artifacts
 *.ndjson
-audit_work/*.png
-audit_work/*.txt
 
-# Intermediate presentation drafts (clean deliverable mode)
-output/TeamFade_ConceptDeck_*.pptx
+# Website dependencies, build output and local configuration
+/website/node_modules/
+/website/.next/
+/website/dist/
+/website/out/
+/website/coverage/
+/website/.env*
+!/website/.env.example
