@@ -1,5 +1,30 @@
 # AgriLoop website
 
-This directory is the project root for the responsive web MVP. Keep the application source, package manifest, lockfile and web tests here. The frontend calls a separately deployed NestJS REST API for business operations. Use Supabase Auth for email/password and Google sign-in and send the session access token to NestJS for authenticated actions. Keep backend code, database migrations and server credentials outside this directory. The team selected Next.js with TypeScript and Vercel hosting. Use website/ as the frontend Vercel project root. Configure the API base URL per environment to reach the separate NestJS project on Vercel. The project has yet to be initialized. Render the public marketplace, vendor profiles and food listings as crawlable HTML. Keep all demo and preview pages set to noindex.
+This directory is the project root for the responsive Next.js App Router web MVP (`website/`). Keep the application source, package manifest, lockfile and web tests here.
 
-Start with the [product requirements](../docs/01-product-requirements.md), then follow the [implementation plan](../docs/04-implementation-plan.md) and [UI/UX guide](../docs/05-ui-ux.md). Use synthetic data and simulated payments.
+- Calls the separately deployed NestJS REST API (`/api/v1`) configured via `NEXT_PUBLIC_API_BASE_URL`.
+- Uses Supabase Auth for email/password and Google sign-in and sends the session access token to NestJS for authenticated actions.
+- In local/demo environments (`NEXT_PUBLIC_DEMO_AUTH_ENABLED=true`), provides a persona switcher backed by `POST /api/v1/auth/demo-token` (strictly disabled in production).
+- Keeps backend code, database migrations and server credentials outside this directory.
+- Defaults all pages to `noindex, nofollow` unless `NEXT_PUBLIC_ALLOW_INDEXING=true` is explicitly enabled after launch readiness review.
+- Displays the persistent `Demo · Fictional food and payments` banner globally.
+
+## Local commands
+
+```powershell
+cd website
+npm ci
+copy .env.example .env.local
+npm run dev
+```
+
+Verification:
+
+```powershell
+npm run typecheck
+npm run lint
+npm run build
+npm run test:e2e
+```
+
+See [local setup](../docs/local-setup.md), [product requirements](../docs/01-product-requirements.md), [implementation plan](../docs/04-implementation-plan.md) and [UI/UX guide](../docs/05-ui-ux.md).

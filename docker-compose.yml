@@ -1,0 +1,22 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: agriloop-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: agriloop
+      POSTGRES_USER: agriloop_migrator
+      POSTGRES_PASSWORD: agriloop_dev
+    ports:
+      - "54322:5432"
+    volumes:
+      - agriloop_pg_data:/var/lib/postgresql/data
+      - ./backend/prisma/docker-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agriloop_migrator -d agriloop"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  agriloop_pg_data:

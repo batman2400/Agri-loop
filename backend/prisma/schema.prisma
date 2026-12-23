@@ -1,0 +1,688 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// =============================================================================
+// Enums (application-owned public schema only; Supabase auth/storage excluded)
+// =============================================================================
+
+enum OrganizationType {
+  VENDOR
+  RECIPIENT
+}
+
+enum OrganizationStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  SUSPENDED
+}
+
+enum OrganizationRole {
+  OWNER
+  MANAGER
+  STAFF
+  COLLECTOR
+}
+
+enum MembershipStatus {
+  ACTIVE
+  REVOKED
+}
+
+enum VendorOwnerType {
+  PERSONAL
+  ORGANIZATION
+}
+
+enum VendorVerificationStatus {
+  UNVERIFIED
+  PENDING
+  VERIFIED
+  DECLINED
+}
+
+enum ApplicationType {
+  PERSONAL_VENDOR
+  VENDOR_ORGANIZATION
+}
+
+enum ApplicationStatus {
+  PENDING
+  APPROVED
+  DECLINED
+  SUSPENDED
+}
+
+enum FoodStream {
+  RETAIL
+  WHOLESALE
+}
+
+enum OfferMode {
+  SALE
+  DONATION
+}
+
+enum ConfirmationPolicy {
+  INSTANT
+  MANUAL
+}
+
+enum ListingStatus {
+  DRAFT
+  ACTIVE
+  EXHAUSTED
+  EXPIRED
+  SUSPENDED
+  WITHDRAWN
+}
+
+enum BulkRequestStatus {
+  PENDING
+  ACCEPTED
+  DECLINED
+  WITHDRAWN
+  EXPIRED
+  CLOSED
+}
+
+enum ReservationStatus {
+  RESERVED
+  COLLECTED
+  PARTIALLY_COLLECTED
+  REJECTED
+  CANCELLED
+  VENDOR_CANCELLED
+  NO_SHOW
+  BLOCKED
+}
+
+enum PaymentReportStatus {
+  UNREPORTED
+  PAID_AT_PICKUP
+  UNPAID
+}
+
+enum IncidentStatus {
+  OPEN
+  UNDER_REVIEW
+  RESOLVED
+}
+
+enum ReliabilityRole {
+  CUSTOMER
+  VENDOR
+}
+
+enum ReliabilityOutcome {
+  PENDING
+  OK
+  CONFIRMED_VIOLATION
+  EXCLUDED
+}
+
+enum PenaltyType {
+  WARNING
+  FINAL_WARNING
+  EXTRA_WARNING
+  SUSPENSION_3_DAYS
+  SUSPENSION_7_DAYS
+  SUSPENSION_30_DAYS
+  OPERATOR_REVIEW
+}
+
+enum ArrivalSource {
+  SIMULATED
+  DEVICE_COARSE
+}
+
+// =============================================================================
+// Accounts, Organizations, Vendors & Verification (P01)
+// =============================================================================
+
+model Profile {
+  id             String   @id @default(uuid()) @db.Uuid
+  supabaseAuthId String   @unique @map("supabase_auth_id")
+  email          String   @unique
+  emailVerified  Boolean  @default(false) @map("email_verified")
+  fullName       String   @map("full_name")
+  isOperator     Boolean  @default(false) @map("is_operator")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  memberships             Membership[]
+  personalVendorProfile   VendorProfile?           @relation("PersonalVendorOwner")
+  submittedApplications   VendorApplication[]      @relation("ApplicantProfile")
+  reviewsAuthored         VendorReview[]           @relation("ReviewerProfile")
+  fileAssets              FileAsset[]              @relation("FileAssetOwner")
+  bulkRequestsCreated     BulkRequest[]            @relation("BulkRequester")
+  bulkRequestsCollecting  BulkRequest[]            @relation("BulkRequestCollector")
+  reservationsCreated     Reservation[]            @relation("ReservationRequester")
+  reservationsCollecting  Reservation[]            @relation("ReservationCollector")
+  outcomesRecorded        Outcome[]                @relation("OutcomeVendorActor")
+  activityEvents          ActivityEvent[]          @relation("ActivityRecipient")
+  auditEvents             AuditEvent[]             @relation("AuditActor")
+  incidentsReported       Incident[]               @relation("IncidentReporter")
+  incidentActions         IncidentAction[]         @relation("IncidentActionOperator")
+  restrictions            TemporaryRestriction[]   @relation("RestrictionProfile")
+  reliabilityRecords      ReliabilityRecord[]      @relation("ReliabilityCustomerProfile")
+  reliabilityDecisions    ReliabilityDecision[]    @relation("ReliabilityDecisionProfile")
+  arrivalCheckIns         ArrivalCheckIn[]
+  missedPickupStatements  MissedPickupStatement[]
+  inboxRevision           InboxRevision?
+
+  @@map("profiles")
+}
+
+model Organization {
+  id                  String             @id @default(uuid()) @db.Uuid
+  name                String
+  organizationType    OrganizationType   @map("organization_type")
+  status              OrganizationStatus @default(PENDING)
+  registrationDetails String?            @map("registration_details")
+  contactNumber       String?            @map("contact_number")
+  operatingAddress    String?            @map("operating_address")
+  activityDescription String?            @map("activity_description")
+  areaKey             String             @default("colombo-03") @map("area_key")
+  createdAt           DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime           @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  memberships        Membership[]
+  vendorProfile      VendorProfile?      @relation("OrgVendorOwner")
+  applications       VendorApplication[]
+  bulkRequests       BulkRequest[]
+  reservations       Reservation[]
+  restrictions       TemporaryRestriction[]
+  reliabilityRecords ReliabilityRecord[]
+  reliabilityDecs    ReliabilityDecision[]
+  fileAssets         FileAsset[]
+
+  @@index([status, organizationType])
+  @@map("organizations")
+}
+
+model Membership {
+  id             String           @id @default(uuid()) @db.Uuid
+  organizationId String           @map("organization_id") @db.Uuid
+  profileId      String           @map("profile_id") @db.Uuid
+  role           OrganizationRole
+  status         MembershipStatus @default(ACTIVE)
+  createdAt      DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime         @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  profile      Profile      @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, profileId])
+  @@index([profileId, status])
+  @@map("memberships")
+}
+
+model VendorProfile {
+  id                  String                   @id @default(uuid()) @db.Uuid
+  ownerType           VendorOwnerType          @map("owner_type")
+  personalProfileId   String?                  @unique @map("personal_profile_id") @db.Uuid
+  organizationId      String?                  @unique @map("organization_id") @db.Uuid
+  publicDisplayName   String                   @map("public_display_name")
+  areaKey             String                   @map("area_key")
+  bio                 String?
+  verificationStatus  VendorVerificationStatus @default(UNVERIFIED) @map("verification_status")
+  activeListingLimit  Int                      @default(3) @map("active_listing_limit")
+  createdAt           DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime                 @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  personalProfile    Profile?               @relation("PersonalVendorOwner", fields: [personalProfileId], references: [id], onDelete: Cascade)
+  organization       Organization?          @relation("OrgVendorOwner", fields: [organizationId], references: [id], onDelete: Cascade)
+  applications       VendorApplication[]
+  lots               Lot[]
+  listings           Listing[]
+  reliabilityRecords ReliabilityRecord[]
+  reliabilityDecs    ReliabilityDecision[]
+  restrictions       TemporaryRestriction[]
+
+  @@index([areaKey, verificationStatus])
+  @@map("vendor_profiles")
+}
+
+model VendorApplication {
+  id                  String            @id @default(uuid()) @db.Uuid
+  applicationType     ApplicationType   @map("application_type")
+  applicantProfileId  String            @map("applicant_profile_id") @db.Uuid
+  vendorProfileId     String?           @map("vendor_profile_id") @db.Uuid
+  organizationId      String?           @map("organization_id") @db.Uuid
+  status              ApplicationStatus @default(PENDING)
+  fullName            String            @map("full_name")
+  verifiedEmail       String            @map("verified_email")
+  contactNumber       String            @map("contact_number")
+  operatingAddress    String            @map("operating_address")
+  activityDescription String            @map("activity_description")
+  organizationName    String?           @map("organization_name")
+  registrationDetails String?           @map("registration_details")
+  photoAssetIds       String[]          @default([]) @map("photo_asset_ids")
+  submittedAt         DateTime          @default(now()) @map("submitted_at") @db.Timestamptz(6)
+  updatedAt           DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  applicant     Profile        @relation("ApplicantProfile", fields: [applicantProfileId], references: [id], onDelete: Cascade)
+  vendorProfile VendorProfile? @relation(fields: [vendorProfileId], references: [id], onDelete: SetNull)
+  organization  Organization?  @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  reviews       VendorReview[]
+
+  @@index([status, applicationType, submittedAt])
+  @@map("vendor_applications")
+}
+
+model VendorReview {
+  id                String            @id @default(uuid()) @db.Uuid
+  applicationId     String            @map("application_id") @db.Uuid
+  reviewerProfileId String            @map("reviewer_profile_id") @db.Uuid
+  decision          ApplicationStatus
+  reason            String
+  reviewedAt        DateTime          @default(now()) @map("reviewed_at") @db.Timestamptz(6)
+
+  application VendorApplication @relation(fields: [applicationId], references: [id], onDelete: Cascade)
+  reviewer    Profile           @relation("ReviewerProfile", fields: [reviewerProfileId], references: [id], onDelete: Restrict)
+
+  @@index([applicationId, reviewedAt])
+  @@map("vendor_reviews")
+}
+
+model FileAsset {
+  id             String   @id @default(uuid()) @db.Uuid
+  bucket         String
+  objectPath     String   @unique @map("object_path")
+  contentType    String   @map("content_type")
+  sizeBytes      Int      @map("size_bytes")
+  isPublic       Boolean  @default(false) @map("is_public")
+  ownerProfileId String   @map("owner_profile_id") @db.Uuid
+  organizationId String?  @map("organization_id") @db.Uuid
+  originalName   String   @map("original_name")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  owner        Profile       @relation("FileAssetOwner", fields: [ownerProfileId], references: [id], onDelete: Cascade)
+  organization Organization? @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+
+  @@index([ownerProfileId])
+  @@index([organizationId])
+  @@map("file_assets")
+}
+
+// =============================================================================
+// Lots, Listings & Category Policies (P02, P03)
+// =============================================================================
+
+model CategoryPolicy {
+  id          String     @id @default(uuid()) @db.Uuid
+  code        String
+  version     Int
+  stream      FoodStream
+  label       String
+  formSchema  Json       @map("form_schema")
+  isActive    Boolean    @default(true) @map("is_active")
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  listings Listing[]
+
+  @@unique([code, version])
+  @@map("category_policies")
+}
+
+model Lot {
+  id             String   @id @default(uuid()) @db.Uuid
+  vendorId       String   @map("vendor_id") @db.Uuid
+  externalLotRef String   @map("external_lot_ref")
+  unitLabel      String   @map("unit_label")
+  offeredQty     Int      @map("offered_qty")
+  availableQty   Int      @map("available_qty")
+  heldQty        Int      @map("held_qty")
+  collectedQty   Int      @map("collected_qty")
+  setAsideQty    Int      @map("set_aside_qty")
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt      DateTime @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  vendor    VendorProfile @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  listing   Listing?
+  incidents Incident[]
+
+  @@unique([vendorId, externalLotRef])
+  @@map("lots")
+}
+
+model Listing {
+  id                  String              @id @default(uuid()) @db.Uuid
+  lotId               String              @unique @map("lot_id") @db.Uuid
+  vendorId            String              @map("vendor_id") @db.Uuid
+  categoryPolicyId    String?             @map("category_policy_id") @db.Uuid
+  stream              FoodStream
+  mode                OfferMode
+  confirmationPolicy  ConfirmationPolicy? @map("confirmation_policy")
+  status              ListingStatus       @default(DRAFT)
+  title               String
+  description         String
+  areaKey             String              @map("area_key")
+  privateDirections   String              @map("private_directions")
+  loadingNotes        String?             @map("loading_notes")
+  unitPriceMinor      Int                 @default(0) @map("unit_price_minor")
+  minOrderQty         Int?                @map("min_order_qty")
+  pickupStartAt       DateTime            @map("pickup_start_at") @db.Timestamptz(6)
+  pickupEndAt         DateTime            @map("pickup_end_at") @db.Timestamptz(6)
+  eligibilityCutoffAt DateTime            @map("eligibility_cutoff_at") @db.Timestamptz(6)
+  createdByProfileId  String              @map("created_by_profile_id") @db.Uuid
+  publishedAt         DateTime?           @map("published_at") @db.Timestamptz(6)
+  closedAt            DateTime?           @map("closed_at") @db.Timestamptz(6)
+  createdAt           DateTime            @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt           DateTime            @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  lot            Lot             @relation(fields: [lotId], references: [id], onDelete: Restrict)
+  vendor         VendorProfile   @relation(fields: [vendorId], references: [id], onDelete: Restrict)
+  categoryPolicy CategoryPolicy? @relation(fields: [categoryPolicyId], references: [id], onDelete: SetNull)
+  bulkRequests   BulkRequest[]
+  reservations   Reservation[]
+
+  @@index([areaKey, status, stream, mode, pickupEndAt, id])
+  @@index([vendorId, status])
+  @@map("listings")
+}
+
+// =============================================================================
+// Requests, Reservations, Outcomes & Payment Reports (P04, P05, P06, P07)
+// =============================================================================
+
+model BulkRequest {
+  id                     String            @id @default(uuid()) @db.Uuid
+  listingId              String            @map("listing_id") @db.Uuid
+  requesterProfileId     String            @map("requester_profile_id") @db.Uuid
+  actingOrganizationId   String?           @map("acting_organization_id") @db.Uuid
+  collectorProfileId     String            @map("collector_profile_id") @db.Uuid
+  requestedGrams         Int               @map("requested_grams")
+  arrivalSlotAt          DateTime          @map("arrival_slot_at") @db.Timestamptz(6)
+  capacityAcknowledged   Boolean           @default(false) @map("capacity_acknowledged")
+  status                 BulkRequestStatus @default(PENDING)
+  decisionReason         String?           @map("decision_reason")
+  decidedByProfileId     String?           @map("decided_by_profile_id") @db.Uuid
+  decidedAt              DateTime?         @map("decided_at") @db.Timestamptz(6)
+  createdAt              DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  listing            Listing       @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  requester          Profile       @relation("BulkRequester", fields: [requesterProfileId], references: [id], onDelete: Restrict)
+  actingOrganization Organization? @relation(fields: [actingOrganizationId], references: [id], onDelete: SetNull)
+  collector          Profile       @relation("BulkRequestCollector", fields: [collectorProfileId], references: [id], onDelete: Restrict)
+  reservation        Reservation?
+
+  @@index([listingId, status])
+  @@index([requesterProfileId, status])
+  @@map("bulk_requests")
+}
+
+model Reservation {
+  id                     String            @id @default(uuid()) @db.Uuid
+  listingId              String            @map("listing_id") @db.Uuid
+  bulkRequestId          String?           @unique @map("bulk_request_id") @db.Uuid
+  requesterProfileId     String            @map("requester_profile_id") @db.Uuid
+  actingOrganizationId   String?           @map("acting_organization_id") @db.Uuid
+  collectorProfileId     String            @map("collector_profile_id") @db.Uuid
+  heldQty                Int               @map("held_qty")
+  unitPriceMinorSnapshot Int               @map("unit_price_minor_snapshot")
+  estimatedTotalMinor    Int               @map("estimated_total_minor")
+  platformFeeMinor       Int               @default(0) @map("platform_fee_minor")
+  termsSnapshot          Json              @map("terms_snapshot")
+  pickupReferenceHash    String            @map("pickup_reference_hash")
+  pickupReferenceCipher  String            @map("pickup_reference_cipher")
+  pickupDeadlineAt       DateTime          @map("pickup_deadline_at") @db.Timestamptz(6)
+  status                 ReservationStatus @default(RESERVED)
+  statusReason           String?           @map("status_reason")
+  createdAt              DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt              DateTime          @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  listing                Listing                 @relation(fields: [listingId], references: [id], onDelete: Restrict)
+  bulkRequest            BulkRequest?            @relation(fields: [bulkRequestId], references: [id], onDelete: SetNull)
+  requester              Profile                 @relation("ReservationRequester", fields: [requesterProfileId], references: [id], onDelete: Restrict)
+  actingOrganization     Organization?           @relation(fields: [actingOrganizationId], references: [id], onDelete: SetNull)
+  collector              Profile                 @relation("ReservationCollector", fields: [collectorProfileId], references: [id], onDelete: Restrict)
+  outcome                Outcome?
+  incidents              Incident[]
+  reliabilityRecords     ReliabilityRecord[]
+  arrivalCheckIn         ArrivalCheckIn?
+  missedPickupStatements MissedPickupStatement[]
+
+  @@index([collectorProfileId, status, pickupDeadlineAt])
+  @@index([actingOrganizationId, status])
+  @@map("reservations")
+}
+
+model Outcome {
+  id                String   @id @default(uuid()) @db.Uuid
+  reservationId     String   @unique @map("reservation_id") @db.Uuid
+  measuredQty       Int      @map("measured_qty")
+  discrepancyQty    Int      @default(0) @map("discrepancy_qty")
+  discrepancyReason String?  @map("discrepancy_reason")
+  measurementBasis  String?  @map("measurement_basis")
+  finalAmountMinor  Int      @map("final_amount_minor")
+  vendorActorId     String   @map("vendor_actor_id") @db.Uuid
+  completedAt       DateTime @default(now()) @map("completed_at") @db.Timestamptz(6)
+
+  reservation   Reservation    @relation(fields: [reservationId], references: [id], onDelete: Restrict)
+  vendorActor   Profile        @relation("OutcomeVendorActor", fields: [vendorActorId], references: [id], onDelete: Restrict)
+  paymentReport PaymentReport?
+
+  @@index([completedAt])
+  @@map("outcomes")
+}
+
+model PaymentReport {
+  id          String              @id @default(uuid()) @db.Uuid
+  outcomeId   String              @unique @map("outcome_id") @db.Uuid
+  status      PaymentReportStatus @default(UNREPORTED)
+  amountMinor Int                 @map("amount_minor")
+  reportedAt  DateTime            @default(now()) @map("reported_at") @db.Timestamptz(6)
+
+  outcome Outcome @relation(fields: [outcomeId], references: [id], onDelete: Cascade)
+
+  @@map("payment_reports")
+}
+
+// =============================================================================
+// Operations, Activity, Audit, Incidents & Reliability (P08–P13)
+// =============================================================================
+
+model Operation {
+  id               String   @id @default(uuid()) @db.Uuid
+  actorProfileId   String   @map("actor_profile_id") @db.Uuid
+  actingContext    String   @map("acting_context")
+  action           String
+  idempotencyKey   String   @map("idempotency_key")
+  inputFingerprint String   @map("input_fingerprint")
+  resultId         String?  @map("result_id")
+  responsePayload  Json?    @map("response_payload")
+  createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([actorProfileId, actingContext, action, idempotencyKey])
+  @@map("operations")
+}
+
+model ActivityEvent {
+  id                 String   @id @default(uuid()) @db.Uuid
+  recipientProfileId String   @map("recipient_profile_id") @db.Uuid
+  actingContext      String   @map("acting_context")
+  eventType          String   @map("event_type")
+  resourceType       String   @map("resource_type")
+  resourceId         String   @map("resource_id")
+  summary            String
+  createdAt          DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  recipient Profile @relation("ActivityRecipient", fields: [recipientProfileId], references: [id], onDelete: Cascade)
+
+  @@index([recipientProfileId, createdAt, id])
+  @@map("activity_events")
+}
+
+model AuditEvent {
+  id             String   @id @default(uuid()) @db.Uuid
+  actorProfileId String?  @map("actor_profile_id") @db.Uuid
+  actingContext  String   @map("acting_context")
+  action         String
+  resourceType   String   @map("resource_type")
+  resourceId     String   @map("resource_id")
+  reason         String?
+  metadata       Json?
+  createdAt      DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  actor Profile? @relation("AuditActor", fields: [actorProfileId], references: [id], onDelete: SetNull)
+
+  @@index([resourceType, resourceId, createdAt])
+  @@map("audit_events")
+}
+
+model Incident {
+  id                String         @id @default(uuid()) @db.Uuid
+  lotId             String         @map("lot_id") @db.Uuid
+  reservationId     String?        @map("reservation_id") @db.Uuid
+  reporterProfileId String         @map("reporter_profile_id") @db.Uuid
+  status            IncidentStatus @default(OPEN)
+  narrative         String
+  createdAt         DateTime       @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime       @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  lot         Lot              @relation(fields: [lotId], references: [id], onDelete: Restrict)
+  reservation Reservation?     @relation(fields: [reservationId], references: [id], onDelete: SetNull)
+  reporter    Profile          @relation("IncidentReporter", fields: [reporterProfileId], references: [id], onDelete: Restrict)
+  actions     IncidentAction[]
+
+  @@index([status, createdAt])
+  @@map("incidents")
+}
+
+model IncidentAction {
+  id                String   @id @default(uuid()) @db.Uuid
+  incidentId        String   @map("incident_id") @db.Uuid
+  operatorProfileId String   @map("operator_profile_id") @db.Uuid
+  action            String
+  reason            String
+  createdAt         DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  incident Incident @relation(fields: [incidentId], references: [id], onDelete: Cascade)
+  operator Profile  @relation("IncidentActionOperator", fields: [operatorProfileId], references: [id], onDelete: Restrict)
+
+  @@map("incident_actions")
+}
+
+model ReliabilityRecord {
+  id                     String             @id @default(uuid()) @db.Uuid
+  reservationId          String             @map("reservation_id") @db.Uuid
+  side                   ReliabilityRole
+  customerProfileId      String?            @map("customer_profile_id") @db.Uuid
+  customerOrganizationId String?            @map("customer_organization_id") @db.Uuid
+  vendorProfileId        String?            @map("vendor_profile_id") @db.Uuid
+  assessedOutcome        ReliabilityOutcome @default(PENDING) @map("assessed_outcome")
+  policyVersion          String             @default("mvp-v1") @map("policy_version")
+  resolvedAt             DateTime?          @map("resolved_at") @db.Timestamptz(6)
+  createdAt              DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  reservation          Reservation   @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  customerProfile      Profile?      @relation("ReliabilityCustomerProfile", fields: [customerProfileId], references: [id], onDelete: SetNull)
+  customerOrganization Organization? @relation(fields: [customerOrganizationId], references: [id], onDelete: SetNull)
+  vendorProfile        VendorProfile? @relation(fields: [vendorProfileId], references: [id], onDelete: SetNull)
+
+  @@unique([reservationId, side])
+  @@map("reliability_records")
+}
+
+model ReliabilityDecision {
+  id               String          @id @default(uuid()) @db.Uuid
+  role             ReliabilityRole
+  profileId        String?         @map("profile_id") @db.Uuid
+  organizationId   String?         @map("organization_id") @db.Uuid
+  vendorProfileId  String?         @map("vendor_profile_id") @db.Uuid
+  triggerRefId     String          @map("trigger_ref_id")
+  violationCount30 Int             @map("violation_count_30")
+  eligibleCount90  Int             @map("eligible_count_90")
+  scoreRatio90     Float?          @map("score_ratio_90")
+  penaltyType      PenaltyType     @map("penalty_type")
+  isExtraWarning   Boolean         @default(false) @map("is_extra_warning")
+  decidedAt        DateTime        @default(now()) @map("decided_at") @db.Timestamptz(6)
+
+  profile       Profile?       @relation("ReliabilityDecisionProfile", fields: [profileId], references: [id], onDelete: SetNull)
+  organization  Organization?  @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  vendorProfile VendorProfile? @relation(fields: [vendorProfileId], references: [id], onDelete: SetNull)
+
+  @@map("reliability_decisions")
+}
+
+model TemporaryRestriction {
+  id              String          @id @default(uuid()) @db.Uuid
+  role            ReliabilityRole
+  profileId       String?         @map("profile_id") @db.Uuid
+  organizationId  String?         @map("organization_id") @db.Uuid
+  vendorProfileId String?         @map("vendor_profile_id") @db.Uuid
+  reason          String
+  startsAt        DateTime        @map("starts_at") @db.Timestamptz(6)
+  endsAt          DateTime        @map("ends_at") @db.Timestamptz(6)
+  createdAt       DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  profile       Profile?       @relation("RestrictionProfile", fields: [profileId], references: [id], onDelete: SetNull)
+  organization  Organization?  @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  vendorProfile VendorProfile? @relation(fields: [vendorProfileId], references: [id], onDelete: SetNull)
+
+  @@index([endsAt])
+  @@map("temporary_restrictions")
+}
+
+model ArrivalCheckIn {
+  id              String        @id @default(uuid()) @db.Uuid
+  reservationId   String        @unique @map("reservation_id") @db.Uuid
+  collectorId     String        @map("collector_id") @db.Uuid
+  source          ArrivalSource
+  proximityResult String        @map("proximity_result")
+  checkedInAt     DateTime      @default(now()) @map("checked_in_at") @db.Timestamptz(6)
+
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  collector   Profile     @relation(fields: [collectorId], references: [id], onDelete: Restrict)
+
+  @@map("arrival_check_ins")
+}
+
+model MissedPickupStatement {
+  id            String          @id @default(uuid()) @db.Uuid
+  reservationId String          @map("reservation_id") @db.Uuid
+  side          ReliabilityRole
+  authorId      String          @map("author_id") @db.Uuid
+  outcomeClaim  String          @map("outcome_claim")
+  privateNote   String?         @map("private_note")
+  createdAt     DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  reservation Reservation @relation(fields: [reservationId], references: [id], onDelete: Cascade)
+  author      Profile     @relation(fields: [authorId], references: [id], onDelete: Restrict)
+
+  @@unique([reservationId, side])
+  @@map("missed_pickup_statements")
+}
+
+// =============================================================================
+// Supabase Realtime Revision Tables (P13)
+// =============================================================================
+
+model CatalogRevision {
+  areaKey   String   @id @map("area_key")
+  revision  BigInt   @default(1)
+  updatedAt DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@map("catalog_revisions")
+}
+
+model InboxRevision {
+  supabaseAuthId String   @id @map("supabase_auth_id")
+  profileId      String   @unique @map("profile_id") @db.Uuid
+  revision       BigInt   @default(1)
+  updatedAt      DateTime @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  profile Profile @relation(fields: [profileId], references: [id], onDelete: Cascade)
+
+  @@map("inbox_revisions")
+}

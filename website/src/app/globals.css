@@ -1,0 +1,44 @@
+@import "tailwindcss";
+
+:root {
+  --bg-warm-white: #faf8f3;
+  --surface: #ffffff;
+  --surface-muted: #f2ede3;
+  --border-subtle: #e2dac9;
+  --text-charcoal: #1e2420;
+  --text-muted: #4b554e;
+  --brand-green: #1b5e3a;
+  --brand-green-hover: #144a2d;
+  --brand-green-soft: #e6f2eb;
+  --harvest-amber: #a85a16;
+  --harvest-soft: #fdf2e6;
+  --danger: #9f2920;
+  --danger-soft: #fceceb;
+}
+
+html,
+body {
+  background-color: var(--bg-warm-white);
+  color: var(--text-charcoal);
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    "Noto Sans Sinhala",
+    "Noto Sans Tamil",
+    "Iskoola Pota",
+    "Latha",
+    sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #1b5e3a;
+  outline-offset: 2px;
+}

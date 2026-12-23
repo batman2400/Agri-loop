@@ -2,6 +2,7 @@
 tmp/
 *.tmp
 *.log
+*.tsbuildinfo
 
 # Python cache
 __pycache__/
@@ -26,5 +27,15 @@ Thumbs.db
 /website/dist/
 /website/out/
 /website/coverage/
+/website/playwright-report/
+/website/test-results/
 /website/.env*
 !/website/.env.example
+
+# Backend dependencies, build output and local configuration
+/backend/node_modules/
+/backend/dist/
+/backend/coverage/
+/backend/.env*
+!/backend/.env.example
+

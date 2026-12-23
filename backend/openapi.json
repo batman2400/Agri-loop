@@ -1,0 +1,1025 @@
+{
+  "openapi": "3.0.0",
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "operationId": "HealthController_getHealth",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Service health check",
+        "tags": [
+          "Health"
+        ]
+      }
+    },
+    "/api/v1/auth/demo-token": {
+      "post": {
+        "operationId": "AccountsController_issueDemoToken",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DemoTokenDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "summary": "Issue a demo access token (disabled in production)",
+        "tags": [
+          "Accounts & Organizations"
+        ]
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "operationId": "AccountsController_getMe",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get authenticated profile, memberships, vendor profile and restrictions",
+        "tags": [
+          "Accounts & Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations": {
+      "post": {
+        "operationId": "AccountsController_createOrganization",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateOrganizationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Submit a new organization application",
+        "tags": [
+          "Accounts & Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{id}": {
+      "get": {
+        "operationId": "AccountsController_getOrganization",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get organization details and roster for members or operators",
+        "tags": [
+          "Accounts & Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{id}/review": {
+      "post": {
+        "operationId": "AccountsController_reviewOrganization",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewOrganizationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Operator review to approve, decline or suspend an organization",
+        "tags": [
+          "Accounts & Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{id}/members": {
+      "post": {
+        "operationId": "AccountsController_addMember",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMemberDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Add an employee to an organization (role hierarchy enforced)",
+        "tags": [
+          "Accounts & Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{id}/members/{memberId}/role": {
+      "post": {
+        "operationId": "AccountsController_changeMemberRole",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeMemberRoleDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Change an organization member role",
+        "tags": [
+          "Accounts & Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{id}/members/{memberId}/remove": {
+      "post": {
+        "operationId": "AccountsController_removeMember",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "memberId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Revoke an organization membership",
+        "tags": [
+          "Accounts & Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{id}/transfer": {
+      "post": {
+        "operationId": "AccountsController_transferOwnership",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferOwnershipDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Owner-only ownership transfer to an active member",
+        "tags": [
+          "Accounts & Organizations"
+        ]
+      }
+    },
+    "/api/v1/organizations/{id}/financials": {
+      "get": {
+        "operationId": "AccountsController_getFinancials",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Simulated financial summary for Owners and Managers only",
+        "tags": [
+          "Accounts & Organizations"
+        ]
+      }
+    },
+    "/api/v1/vendors": {
+      "post": {
+        "operationId": "AccountsController_createVendor",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateVendorDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Set up personal or organization vendor profile",
+        "tags": [
+          "Accounts & Organizations"
+        ]
+      }
+    },
+    "/api/v1/vendors/{id}/verification": {
+      "post": {
+        "operationId": "AccountsController_submitPersonalVerification",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SubmitPersonalVerificationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Submit personal vendor wholesale verification application",
+        "tags": [
+          "Accounts & Organizations"
+        ]
+      }
+    },
+    "/api/v1/vendors/{id}/verification/review": {
+      "post": {
+        "operationId": "AccountsController_reviewPersonalVerification",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewVendorVerificationDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Operator review for personal vendor wholesale verification",
+        "tags": [
+          "Accounts & Organizations"
+        ]
+      }
+    },
+    "/api/v1/reviews": {
+      "get": {
+        "operationId": "AccountsController_getReviewQueue",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Operator queue for pending vendor and organization applications",
+        "tags": [
+          "Accounts & Organizations"
+        ]
+      }
+    },
+    "/api/v1/files/upload-url": {
+      "post": {
+        "operationId": "StorageController_createUploadUrl",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RequestUploadUrlDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a private upload slot for optional supporting photos",
+        "tags": [
+          "Storage & Private Files"
+        ]
+      }
+    },
+    "/api/v1/files/{id}/signed-url": {
+      "get": {
+        "operationId": "StorageController_getSignedUrl",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get a short-lived signed download URL for an authorized file asset",
+        "tags": [
+          "Storage & Private Files"
+        ]
+      }
+    },
+    "/api/v1/listings/public-preview": {
+      "get": {
+        "operationId": "ListingsController_getPublicPreview",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Public preview of active demo offers (Milestone 1 read-only)",
+        "tags": [
+          "Listings & Inventory"
+        ]
+      }
+    },
+    "/api/v1/listings/check-publish-eligibility": {
+      "post": {
+        "operationId": "ListingsController_checkPublishEligibility",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckPublishEligibilityDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Verify vendor publishing eligibility (pending orgs, collectors and unverified wholesale are denied)",
+        "tags": [
+          "Listings & Inventory"
+        ]
+      }
+    },
+    "/api/v1/reservations": {
+      "get": {
+        "operationId": "ReservationsController_listReservations",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List reservations visible to the signed-in actor context",
+        "tags": [
+          "Reservations & Pickup"
+        ]
+      }
+    },
+    "/api/v1/reservations/{id}/reference": {
+      "get": {
+        "operationId": "ReservationsController_getPickupReference",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Retrieve protected pickup reference (strictly restricted to the assigned collector)",
+        "tags": [
+          "Reservations & Pickup"
+        ]
+      }
+    },
+    "/api/v1/incidents": {
+      "get": {
+        "operationId": "IncidentsController_listIncidents",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Operator incident queue (populated in Milestone 5)",
+        "tags": [
+          "Incidents & Reliability"
+        ]
+      }
+    },
+    "/api/v1/activity": {
+      "get": {
+        "operationId": "ActivityController_getActivity",
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Get authenticated participant activity feed",
+        "tags": [
+          "Activity & Reporting"
+        ]
+      }
+    },
+    "/api/v1/reports/transfers": {
+      "get": {
+        "operationId": "ActivityController_getTransfersReport",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Platform-wide demo transfer export (operator only)",
+        "tags": [
+          "Activity & Reporting"
+        ]
+      }
+    },
+    "/api/v1/demo/reset": {
+      "post": {
+        "operationId": "ActivityController_resetDemo",
+        "parameters": [],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Reset disposable demo database fixtures (disabled when APP_STAGE=live)",
+        "tags": [
+          "Activity & Reporting"
+        ]
+      }
+    }
+  },
+  "info": {
+    "title": "AgriLoop REST API",
+    "description": "Modular REST API for the AgriLoop simulated web MVP. Fictional food, accounts and payments only.",
+    "version": "0.1.0",
+    "contact": {}
+  },
+  "tags": [],
+  "servers": [],
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "type": "http"
+      },
+      "acting-organization": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-Acting-Organization-Id"
+      }
+    },
+    "schemas": {
+      "DemoTokenDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "nimali@demo.agriloop.lk"
+          }
+        },
+        "required": [
+          "email"
+        ]
+      },
+      "CreateOrganizationDto": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "example": "Colombo Greens Collective (Demo)"
+          },
+          "organizationType": {
+            "type": "string",
+            "enum": [
+              "VENDOR",
+              "RECIPIENT"
+            ]
+          },
+          "areaKey": {
+            "type": "string",
+            "example": "dehiwala"
+          },
+          "registrationDetails": {
+            "type": "string",
+            "example": "DEMO-PV-99100"
+          },
+          "contactNumber": {
+            "type": "string",
+            "example": "+94 11 000 0999"
+          },
+          "operatingAddress": {
+            "type": "string",
+            "example": "12 Example Road, Dehiwala (fictional)"
+          },
+          "activityDescription": {
+            "type": "string",
+            "example": "Redirecting surplus bakery items for local collection."
+          },
+          "photoAssetIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "name",
+          "organizationType",
+          "areaKey",
+          "registrationDetails",
+          "contactNumber",
+          "operatingAddress",
+          "activityDescription"
+        ]
+      },
+      "ReviewOrganizationDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "DECLINED",
+              "SUSPENDED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "example": "Verified fictional registration details."
+          }
+        },
+        "required": [
+          "decision",
+          "reason"
+        ]
+      },
+      "AddMemberDto": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "example": "kavindi@demo.agriloop.lk"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "MANAGER",
+              "STAFF",
+              "COLLECTOR"
+            ]
+          }
+        },
+        "required": [
+          "email",
+          "role"
+        ]
+      },
+      "ChangeMemberRoleDto": {
+        "type": "object",
+        "properties": {
+          "role": {
+            "type": "string",
+            "enum": [
+              "MANAGER",
+              "STAFF",
+              "COLLECTOR"
+            ]
+          }
+        },
+        "required": [
+          "role"
+        ]
+      },
+      "TransferOwnershipDto": {
+        "type": "object",
+        "properties": {
+          "newOwnerProfileId": {
+            "type": "string",
+            "description": "Active member profile ID receiving ownership"
+          },
+          "reason": {
+            "type": "string",
+            "example": "Handing over operations to lead manager."
+          }
+        },
+        "required": [
+          "newOwnerProfileId",
+          "reason"
+        ]
+      },
+      "CreateVendorDto": {
+        "type": "object",
+        "properties": {
+          "ownerType": {
+            "type": "string",
+            "enum": [
+              "PERSONAL",
+              "ORGANIZATION"
+            ]
+          },
+          "organizationId": {
+            "type": "string",
+            "description": "Required when ownerType is ORGANIZATION"
+          },
+          "publicDisplayName": {
+            "type": "string",
+            "example": "Nimali Home Garden (Demo)"
+          },
+          "areaKey": {
+            "type": "string",
+            "example": "nugegoda"
+          },
+          "bio": {
+            "type": "string",
+            "example": "Fresh seasonal produce packed for pickup."
+          }
+        },
+        "required": [
+          "ownerType",
+          "publicDisplayName",
+          "areaKey"
+        ]
+      },
+      "SubmitPersonalVerificationDto": {
+        "type": "object",
+        "properties": {
+          "fullName": {
+            "type": "string",
+            "example": "Kavindi Gunawardena"
+          },
+          "contactNumber": {
+            "type": "string",
+            "example": "+94 77 000 0123"
+          },
+          "operatingAddress": {
+            "type": "string",
+            "example": "45 Demo Lane, Maharagama (fictional)"
+          },
+          "activityDescription": {
+            "type": "string",
+            "example": "Home orchard selling wholesale seasonal fruit lots."
+          },
+          "registrationDetails": {
+            "type": "string",
+            "example": "Optional fictional registration ref"
+          },
+          "photoAssetIds": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "fullName",
+          "contactNumber",
+          "operatingAddress",
+          "activityDescription"
+        ]
+      },
+      "ReviewVendorVerificationDto": {
+        "type": "object",
+        "properties": {
+          "decision": {
+            "type": "string",
+            "enum": [
+              "APPROVED",
+              "DECLINED"
+            ]
+          },
+          "reason": {
+            "type": "string",
+            "example": "Demo review completed."
+          }
+        },
+        "required": [
+          "decision",
+          "reason"
+        ]
+      },
+      "RequestUploadUrlDto": {
+        "type": "object",
+        "properties": {
+          "fileName": {
+            "type": "string",
+            "example": "stall-photo.jpg"
+          },
+          "contentType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ]
+          },
+          "sizeBytes": {
+            "type": "number",
+            "example": 102400
+          },
+          "organizationId": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "fileName",
+          "contentType",
+          "sizeBytes"
+        ]
+      },
+      "CheckPublishEligibilityDto": {
+        "type": "object",
+        "properties": {
+          "vendorId": {
+            "type": "string",
+            "description": "Vendor profile ID to publish under"
+          },
+          "stream": {
+            "type": "string",
+            "enum": [
+              "RETAIL",
+              "WHOLESALE"
+            ]
+          }
+        },
+        "required": [
+          "vendorId",
+          "stream"
+        ]
+      }
+    }
+  }
+}
