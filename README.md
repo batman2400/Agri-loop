@@ -43,6 +43,8 @@ AgriLoop is anchored on five foundational design decisions confirmed for the pro
 
 ## Web MVP planning
 
+The [locked app flow](docs/06-app-flow.md) maps the first visit, marketplace, vendor dashboard and pickup journeys. The homepage leads with food rescue. Browse opens the marketplace directly.
+
 Start with the [product requirements](docs/01-product-requirements.md) for the latest owner decisions. The first build targets a responsive website with simulated food and payments. Individuals and approved organizations can claim donations. Sales simulate payment to the vendor at pickup without commission.
 
 Continue with the [technical requirements](docs/02-technical-requirements.md), [architecture](docs/03-architecture.md), [implementation plan](docs/04-implementation-plan.md) and [UI/UX guide](docs/05-ui-ux.md). These documents describe planned work.
@@ -70,13 +72,15 @@ Use the current planning documents for development decisions where earlier propo
 
 ---
 
-## 🛠️ Proposed Technical Architecture
+## 🛠️ Technical Architecture
+
+The team chose a separate web frontend and modular backend for the simulated MVP, with a commercial launch as the longer-term goal. The frontend uses Next.js and the backend uses NestJS. Both use TypeScript. See the [architecture decision](docs/03-architecture.md).
 
 * **Client:** Responsive Web Application (optimized for mobile browsers to avoid mandatory app installs for vendors and recipients).
-* **Backend:** REST / Edge Functions (Node.js / TypeScript).
-* **Database & Auth:** PostgreSQL hosted via Supabase with Row Level Security (RLS).
-* **Stock & Concurrency:** Atomic database transactions (`SELECT FOR UPDATE` or stored procedures) to guarantee that retail surplus bundles cannot be overbooked during concurrent checkout.
-* **Prototype Hosting:** Proposed lightweight cloud hosting (Render + Supabase free/starter tier) with local fallback.
+* **Backend:** Independently deployable NestJS REST API on Node.js with modules running together in one application.
+* **Primary database:** Supabase PostgreSQL. Use Supabase Auth for email/password and Google sign-in and Supabase Storage for files.
+* **Data access:** NestJS uses Prisma for routine operations and selective parameterized SQL for row locking, stock changes and complex reports. Each reservation or pickup commits in one PostgreSQL transaction.
+* **Prototype Hosting:** Two independent Vercel projects host the Next.js website and NestJS REST API. Supabase provides PostgreSQL, Auth, Storage, Realtime for live updates and Cron for scheduled expiry.
 
 ---
 

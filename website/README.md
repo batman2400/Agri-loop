@@ -1,5 +1,5 @@
 # AgriLoop website
 
-This directory is the project root for the responsive web MVP. Keep the application source, package manifest, lockfile and web tests here. The framework has yet to be initialized.
+This directory is the project root for the responsive web MVP. Keep the application source, package manifest, lockfile and web tests here. The frontend calls a separately deployed NestJS REST API for business operations. Use Supabase Auth for email/password and Google sign-in and send the session access token to NestJS for authenticated actions. Keep backend code, database migrations and server credentials outside this directory. The team selected Next.js with TypeScript and Vercel hosting. Use website/ as the frontend Vercel project root. Configure the API base URL per environment to reach the separate NestJS project on Vercel. The project has yet to be initialized. Render the public marketplace, vendor profiles and food listings as crawlable HTML. Keep all demo and preview pages set to noindex.
 
 Start with the [product requirements](../docs/01-product-requirements.md), then follow the [implementation plan](../docs/04-implementation-plan.md) and [UI/UX guide](../docs/05-ui-ux.md). Use synthetic data and simulated payments.
