@@ -61,10 +61,31 @@ jobs:
 
   website:
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: website
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: agriloop
+          POSTGRES_USER: agriloop_migrator
+          POSTGRES_PASSWORD: agriloop_ci_password
+        ports:
+          - 54322:5432
+        options: >-
+          --health-cmd "pg_isready -U agriloop_migrator -d agriloop"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     env:
+      DATABASE_URL: postgresql://agriloop_migrator:agriloop_ci_password@localhost:54322/agriloop?schema=public
+      DIRECT_URL: postgresql://agriloop_migrator:agriloop_ci_password@localhost:54322/agriloop?schema=public
+      RUNTIME_DATABASE_URL: postgresql://agriloop_runtime:agriloop_runtime_dev@localhost:54322/agriloop?schema=public
+      SUPABASE_JWT_SECRET: ci-test-jwt-secret-at-least-32-characters
+      SUPABASE_STORAGE_MOCK: "true"
+      APP_STAGE: "demo"
+      DEMO_AUTH_ENABLED: "true"
+      DEMO_RESET_ENABLED: "true"
+      PORT: "3001"
+      CORS_ALLOWED_ORIGINS: http://localhost:3000
       NEXT_PUBLIC_API_BASE_URL: http://localhost:3001
       NEXT_PUBLIC_DEMO_AUTH_ENABLED: "true"
       NEXT_PUBLIC_ALLOW_INDEXING: "false"
@@ -74,16 +95,31 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: npm
-          cache-dependency-path: website/package-lock.json
-      - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm run build
-      - run: npx playwright install --with-deps chromium
-      - name: Run Playwright smoke tests
+          cache-dependency-path: |
+            backend/package-lock.json
+            website/package-lock.json
+      - name: Install, migrate, seed and build backend
+        working-directory: backend
         run: |
-          npm run start &
-          SERVER_PID=$!
-          npx wait-on http://localhost:3000 || sleep 5
-          npm run test:e2e
-          kill $SERVER_PID
+          npm ci
+          psql "$DIRECT_URL" -v ON_ERROR_STOP=1 -f prisma/docker-init/01-roles.sql
+          npx prisma migrate deploy
+          npx prisma db seed
+          npm run build
+      - name: Install, check and build website
+        working-directory: website
+        run: |
+          npm ci
+          npm run typecheck
+          npm run lint
+          npm run build
+          npx playwright install --with-deps chromium
+      - name: Run full-stack Playwright E2E tests (desktop & mobile)
+        run: |
+          (cd backend && npm run start:prod) &
+          API_PID=$!
+          (cd website && npm run start) &
+          WEB_PID=$!
+          npx wait-on http://localhost:3001/api/v1/health http://localhost:3000 || sleep 6
+          (cd website && npm run test:e2e -- --workers=1)
+          kill $WEB_PID $API_PID

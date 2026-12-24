@@ -368,11 +368,14 @@ model Listing {
   areaKey             String              @map("area_key")
   privateDirections   String              @map("private_directions")
   loadingNotes        String?             @map("loading_notes")
+  /// Category-specific answers validated against the frozen category policy version (allergen note etc.).
+  formDetails         Json?               @map("form_details")
   unitPriceMinor      Int                 @default(0) @map("unit_price_minor")
   minOrderQty         Int?                @map("min_order_qty")
-  pickupStartAt       DateTime            @map("pickup_start_at") @db.Timestamptz(6)
-  pickupEndAt         DateTime            @map("pickup_end_at") @db.Timestamptz(6)
-  eligibilityCutoffAt DateTime            @map("eligibility_cutoff_at") @db.Timestamptz(6)
+  /// Drafts may be saved before the collection step; the window is mandatory once published.
+  pickupStartAt       DateTime?           @map("pickup_start_at") @db.Timestamptz(6)
+  pickupEndAt         DateTime?           @map("pickup_end_at") @db.Timestamptz(6)
+  eligibilityCutoffAt DateTime?           @map("eligibility_cutoff_at") @db.Timestamptz(6)
   createdByProfileId  String              @map("created_by_profile_id") @db.Uuid
   publishedAt         DateTime?           @map("published_at") @db.Timestamptz(6)
   closedAt            DateTime?           @map("closed_at") @db.Timestamptz(6)
@@ -387,6 +390,7 @@ model Listing {
 
   @@index([areaKey, status, stream, mode, pickupEndAt, id])
   @@index([vendorId, status])
+  @@index([status, publishedAt(sort: Desc), id], map: "listings_status_published_at_idx")
   @@map("listings")
 }
 

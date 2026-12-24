@@ -4,18 +4,24 @@ import {
   Controller,
   ForbiddenException,
   Get,
+  Headers,
   NotFoundException,
+  Param,
+  ParseUUIDPipe,
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiHeader, ApiOperation, ApiProperty, ApiTags } from '@nestjs/swagger';
 import { IsEnum, IsUUID } from 'class-validator';
 import { MembershipStatus } from '@prisma/client';
 import type { RequestActor } from '../../common/auth/actor.types';
 import { canPublishForVendorOrganization } from '../../common/auth/org-permissions';
 import { SupabaseAuthGuard } from '../../common/auth/supabase-auth.guard';
 import { CurrentActor } from '../../common/decorators/current-actor.decorator';
+import { requireIdempotencyKey } from '../../common/operations/idempotency';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { CreateListingDto, UpdateListingDraftDto, WithdrawListingDto } from './listings.dto';
+import { ListingsService } from './listings.service';
 
 export class CheckPublishEligibilityDto {
   @ApiProperty({ description: 'Vendor profile ID to publish under' })
@@ -27,10 +33,19 @@ export class CheckPublishEligibilityDto {
   stream: 'RETAIL' | 'WHOLESALE';
 }
 
+const IDEMPOTENCY_HEADER = {
+  name: 'Idempotency-Key',
+  required: true,
+  description: 'Client-generated operation ID. Reuse it when retrying after a timeout.',
+} as const;
+
 @ApiTags('Listings & Inventory')
 @Controller('listings')
 export class ListingsController {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly listings: ListingsService,
+  ) {}
 
   @Get('public-preview')
   @ApiOperation({ summary: 'Public preview of active demo offers (Milestone 1 read-only)' })
@@ -146,5 +161,82 @@ export class ListingsController {
       role: membership.role,
       activeListingLimit: vendor.activeListingLimit,
     };
+  }
+
+  // ---- Owner dashboard (private) ------------------------------------------------
+
+  @Get()
+  @UseGuards(SupabaseAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({
+    summary: 'List offers and used listing slots for the vendor identity of the acting context',
+  })
+  listOwned(@CurrentActor() actor: RequestActor) {
+    return this.listings.listOwned(actor);
+  }
+
+  @Get(':id')
+  @UseGuards(SupabaseAuthGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'Owner view of one offer including private directions and publication readiness' })
+  getOwned(@CurrentActor() actor: RequestActor, @Param('id', ParseUUIDPipe) id: string) {
+    return this.listings.getOwned(actor, id);
+  }
+
+  @Post()
+  @UseGuards(SupabaseAuthGuard)
+  @ApiBearerAuth()
+  @ApiHeader(IDEMPOTENCY_HEADER)
+  @ApiOperation({ summary: 'Create a draft offer and its lot under the acting vendor' })
+  create(
+    @CurrentActor() actor: RequestActor,
+    @Body() dto: CreateListingDto,
+    @Headers('idempotency-key') key?: string,
+  ) {
+    return this.listings.createDraft(actor, dto, requireIdempotencyKey(key));
+  }
+
+  @Post(':id/draft')
+  @UseGuards(SupabaseAuthGuard)
+  @ApiBearerAuth()
+  @ApiHeader(IDEMPOTENCY_HEADER)
+  @ApiOperation({ summary: 'Update editable fields of a draft. Published terms are frozen.' })
+  updateDraft(
+    @CurrentActor() actor: RequestActor,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateListingDraftDto,
+    @Headers('idempotency-key') key?: string,
+  ) {
+    return this.listings.updateDraft(actor, id, dto, requireIdempotencyKey(key));
+  }
+
+  @Post(':id/publish')
+  @UseGuards(SupabaseAuthGuard)
+  @ApiBearerAuth()
+  @ApiHeader(IDEMPOTENCY_HEADER)
+  @ApiOperation({
+    summary:
+      'Publish a draft. Rechecks vendor, role, verification, completeness and the listing cap under lock (403 / 409 / 422).',
+  })
+  publish(
+    @CurrentActor() actor: RequestActor,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Headers('idempotency-key') key?: string,
+  ) {
+    return this.listings.publish(actor, id, requireIdempotencyKey(key));
+  }
+
+  @Post(':id/withdraw')
+  @UseGuards(SupabaseAuthGuard)
+  @ApiBearerAuth()
+  @ApiHeader(IDEMPOTENCY_HEADER)
+  @ApiOperation({ summary: 'Withdraw an offer: closes the lot, cancels outstanding commitments and notifies affected users' })
+  withdraw(
+    @CurrentActor() actor: RequestActor,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: WithdrawListingDto,
+    @Headers('idempotency-key') key?: string,
+  ) {
+    return this.listings.withdraw(actor, id, dto.reason, requireIdempotencyKey(key));
   }
 }

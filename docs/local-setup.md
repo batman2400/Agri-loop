@@ -37,7 +37,8 @@ Both projects pin Node.js `24.x` (see `.nvmrc`).
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL (public) |
 | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key (public only — never put service role keys here) |
 | `NEXT_PUBLIC_DEMO_AUTH_ENABLED` | `true` to display the local Demo Persona Switcher on `/auth/sign-in` |
-| `NEXT_PUBLIC_ALLOW_INDEXING` | Keep `false` on demo/preview builds (`noindex, nofollow`) |
+| `NEXT_PUBLIC_SITE_URL` | Canonical origin of the website (default `http://localhost:3000`) |
+| `NEXT_PUBLIC_ALLOW_INDEXING` | Keep `false` on demo/preview builds (`noindex, nofollow` and empty `/sitemap.xml`) |
 
 ## 2. Start local PostgreSQL & apply migrations
 

@@ -1,23 +1,58 @@
-import Link from 'next/link';
+import type { Metadata } from 'next';
+import { MarketplaceClient } from './MarketplaceClient';
+import {
+  buildPublicMetadata,
+  fetchServerAreas,
+  fetchServerCategories,
+  fetchServerOffers,
+} from '@/lib/server-catalog';
 
-export default function MarketplacePage() {
+export const metadata: Metadata = buildPublicMetadata({
+  title: 'Browse surplus food — AgriLoop',
+  description:
+    'Discover discounted retail food bundles, free donations and wholesale produce lots for scheduled self-collection across Colombo demo areas.',
+  canonicalPath: '/marketplace',
+});
+
+interface SearchParamsShape {
+  stream?: string;
+  area?: string;
+  mode?: string;
+  category?: string;
+  q?: string;
+  sort?: string;
+}
+
+export default async function MarketplacePage({
+  searchParams,
+}: {
+  searchParams: Promise<SearchParamsShape>;
+}) {
+  const sp = await searchParams;
+  const stream = sp.stream === 'WHOLESALE' ? 'WHOLESALE' : 'RETAIL';
+  const mode = sp.mode === 'SALE' || sp.mode === 'DONATION' ? sp.mode : undefined;
+  const sort = sp.sort === 'newest' ? 'newest' : 'ending';
+  const area = typeof sp.area === 'string' && sp.area.length > 0 ? sp.area : undefined;
+  const category = typeof sp.category === 'string' && sp.category.length > 0 ? sp.category : undefined;
+  const q = typeof sp.q === 'string' && sp.q.trim().length > 0 ? sp.q.trim() : undefined;
+
+  const hasExplicitUrlFilters = Boolean(
+    sp.stream || sp.area || sp.mode || sp.category || sp.q || sp.sort,
+  );
+
+  const [areas, categories, offersResult] = await Promise.all([
+    fetchServerAreas(),
+    fetchServerCategories(),
+    fetchServerOffers({ stream, area, mode, category, q, sort }),
+  ]);
+
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-bold text-[#1e2420]">Browse surplus food</h1>
-        <p className="text-sm text-[#4b554e]">
-          Public marketplace shell ready for Milestone 2 (Retail &amp; Wholesale switch, area picker, Free filter, public vendor profiles and live Supabase Realtime updates).
-        </p>
-      </div>
-      <div className="rounded-xl border border-[#e2dac9] bg-white p-6 space-y-3">
-        <p className="font-semibold text-[#1e2420]">Milestone 1 foundation complete</p>
-        <p className="text-sm text-[#4b554e]">
-          Accounts, organization role permissions, vendor applications and operator review are active now. Next up in Milestone 2: publishing lots, discovery filters and real-time stock updates.
-        </p>
-        <Link href="/account" className="inline-flex min-h-[44px] items-center rounded-lg bg-[#1b5e3a] px-4 text-sm font-semibold text-white hover:bg-[#144a2d]">
-          Go to Account &amp; Roles
-        </Link>
-      </div>
-    </div>
+    <MarketplaceClient
+      initialData={offersResult.response}
+      initialReachable={offersResult.reachable}
+      areas={areas}
+      categories={categories}
+      hasExplicitUrlFilters={hasExplicitUrlFilters}
+    />
   );
 }

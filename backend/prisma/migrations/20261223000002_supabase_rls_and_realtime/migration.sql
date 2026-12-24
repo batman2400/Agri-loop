@@ -4,6 +4,40 @@
 -- PostgREST Data API access while supporting server-side NestJS actor context.
 -- =============================================================================
 
+-- 0. Ensure Supabase role & auth.uid() shims exist on plain PostgreSQL (no-op on Supabase)
+DO $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'anon') THEN
+    CREATE ROLE anon NOLOGIN NOINHERIT;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'authenticated') THEN
+    CREATE ROLE authenticated NOLOGIN NOINHERIT;
+  END IF;
+  IF NOT EXISTS (SELECT 1 FROM pg_namespace WHERE nspname = 'auth') THEN
+    CREATE SCHEMA auth;
+    CREATE FUNCTION auth.uid() RETURNS uuid
+    LANGUAGE plpgsql STABLE AS $fn$
+    DECLARE
+      raw_sub text;
+    BEGIN
+      raw_sub := COALESCE(
+        NULLIF(current_setting('request.jwt.claim.sub', true), ''),
+        (NULLIF(current_setting('request.jwt.claims', true), '')::jsonb ->> 'sub')
+      );
+      IF raw_sub IS NULL THEN
+        RETURN NULL;
+      END IF;
+      RETURN raw_sub::uuid;
+    EXCEPTION WHEN invalid_text_representation THEN
+      RETURN NULL;
+    END;
+    $fn$;
+    GRANT USAGE ON SCHEMA auth TO PUBLIC;
+    GRANT EXECUTE ON FUNCTION auth.uid() TO PUBLIC;
+  END IF;
+END
+$$;
+
 -- 1. Enable RLS on all remaining tables in `public`
 ALTER TABLE "vendor_profiles" ENABLE ROW LEVEL SECURITY;
 ALTER TABLE "vendor_reviews" ENABLE ROW LEVEL SECURITY;

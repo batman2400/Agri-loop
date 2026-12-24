@@ -62,9 +62,22 @@ export const DEMO_IDS = {
   },
   lots: {
     bakeryDemoLot: '70000000-0000-4000-8000-000000000001',
+    bakeryRolls: '70000000-0000-4000-8000-000000000002',
+    kavindiMeals: '70000000-0000-4000-8000-000000000003',
+    nimaliCarrots: '70000000-0000-4000-8000-000000000004',
+    bakeryCrates: '70000000-0000-4000-8000-000000000005',
   },
   listings: {
     bakeryEveningBundle: '80000000-0000-4000-8000-000000000001',
+    bakeryFreeRolls: '80000000-0000-4000-8000-000000000002',
+    kavindiMealPacks: '80000000-0000-4000-8000-000000000003',
+    nimaliCarrots: '80000000-0000-4000-8000-000000000004',
+    bakeryDonationCrates: '80000000-0000-4000-8000-000000000005',
+  },
+  categoryPolicyExtras: {
+    retailMealsV1: '60000000-0000-4000-8000-000000000003',
+    retailGroceryV1: '60000000-0000-4000-8000-000000000004',
+    wholesaleBakeryV1: '60000000-0000-4000-8000-000000000005',
   },
   reservations: {
     kitchenPickupSuresh: '90000000-0000-4000-8000-000000000001',
@@ -79,7 +92,217 @@ export const DEMO_AREAS = [
   'maharagama',
 ] as const;
 
-export async function seedDemoDatabase(prisma: PrismaClient): Promise<void> {
+const HOUR_MS = 3_600_000;
+
+interface DiscoveryListingSeed {
+  listingId: string;
+  lotId: string;
+  lotRef: string;
+  vendorId: string;
+  createdBy: string;
+  categoryPolicyId: string;
+  stream: FoodStream;
+  mode: OfferMode;
+  confirmationPolicy: 'INSTANT' | 'MANUAL' | null;
+  title: string;
+  description: string;
+  areaKey: string;
+  directions: string;
+  loadingNotes: string | null;
+  formDetails: Record<string, string> | null;
+  unitLabel: 'bundle' | 'g';
+  offered: number;
+  available: number;
+  priceMinor: number;
+  minOrderQty: number | null;
+  startHours: number;
+  endHours: number;
+}
+
+/**
+ * Fixtures with pickup windows relative to seeding time so a freshly seeded database always
+ * has live offers to browse: retail sale + donation, wholesale sale (manual) + donation (instant).
+ */
+async function seedDiscoveryFixtures(prisma: PrismaClient, now: Date): Promise<void> {
+  const policies = [
+    {
+      id: DEMO_IDS.categoryPolicyExtras.retailMealsV1,
+      code: 'retail-meals',
+      stream: FoodStream.RETAIL,
+      label: 'Prepared meal pack',
+      formSchema: { requiresAllergenNote: true, unit: 'bundle' },
+    },
+    {
+      id: DEMO_IDS.categoryPolicyExtras.retailGroceryV1,
+      code: 'retail-grocery',
+      stream: FoodStream.RETAIL,
+      label: 'Packaged groceries',
+      formSchema: { requiresAllergenNote: false, unit: 'bundle' },
+    },
+    {
+      id: DEMO_IDS.categoryPolicyExtras.wholesaleBakeryV1,
+      code: 'wholesale-bakery',
+      stream: FoodStream.WHOLESALE,
+      label: 'Bulk bakery crates',
+      formSchema: { requiresLoadingNotes: true, unit: 'g' },
+    },
+  ];
+  for (const p of policies) {
+    await prisma.categoryPolicy.upsert({
+      where: { id: p.id },
+      update: {},
+      create: { ...p, version: 1, isActive: true },
+    });
+  }
+
+  const seeds: DiscoveryListingSeed[] = [
+    {
+      listingId: DEMO_IDS.listings.bakeryFreeRolls,
+      lotId: DEMO_IDS.lots.bakeryRolls,
+      lotRef: 'DEMO-LFB-ROLLS-01',
+      vendorId: DEMO_IDS.vendors.lankaFreshOrg,
+      createdBy: DEMO_IDS.profiles.rohan,
+      categoryPolicyId: DEMO_IDS.categoryPolicies.retailBakeryV1,
+      stream: FoodStream.RETAIL,
+      mode: OfferMode.DONATION,
+      confirmationPolicy: null,
+      title: 'Free soft roll bags (Demo)',
+      description: 'Day-end soft rolls packed in bags of six, free for self-collection.',
+      areaKey: 'dehiwala',
+      directions: 'Side door of 42 Galle Road, Dehiwala (demo only).',
+      loadingNotes: null,
+      formDetails: { allergenNote: 'Contains wheat, milk and sesame (fictional).' },
+      unitLabel: 'bundle',
+      offered: 8,
+      available: 8,
+      priceMinor: 0,
+      minOrderQty: null,
+      startHours: 1,
+      endHours: 5,
+    },
+    {
+      listingId: DEMO_IDS.listings.kavindiMealPacks,
+      lotId: DEMO_IDS.lots.kavindiMeals,
+      lotRef: 'DEMO-KAV-MEALS-01',
+      vendorId: DEMO_IDS.vendors.kavindiPersonal,
+      createdBy: DEMO_IDS.profiles.kavindi,
+      categoryPolicyId: DEMO_IDS.categoryPolicyExtras.retailMealsV1,
+      stream: FoodStream.RETAIL,
+      mode: OfferMode.SALE,
+      confirmationPolicy: null,
+      title: 'Rice and curry packs (Demo)',
+      description: 'Home-cooked rice and curry packs left over from a catering order.',
+      areaKey: 'maharagama',
+      directions: 'Blue gate opposite the temple, Maharagama (demo only).',
+      loadingNotes: null,
+      formDetails: { allergenNote: 'Contains fish and coconut (fictional).' },
+      unitLabel: 'bundle',
+      offered: 10,
+      available: 10,
+      priceMinor: 40000, // LKR 400.00
+      minOrderQty: null,
+      startHours: 2,
+      endHours: 6,
+    },
+    {
+      listingId: DEMO_IDS.listings.nimaliCarrots,
+      lotId: DEMO_IDS.lots.nimaliCarrots,
+      lotRef: 'DEMO-NIM-CARROT-01',
+      vendorId: DEMO_IDS.vendors.nimaliPersonal,
+      createdBy: DEMO_IDS.profiles.nimali,
+      categoryPolicyId: DEMO_IDS.categoryPolicies.wholesaleProduceV1,
+      stream: FoodStream.WHOLESALE,
+      mode: OfferMode.SALE,
+      confirmationPolicy: 'MANUAL',
+      title: 'Grade-B carrots, 80 kg (Demo)',
+      description: 'Slightly misshapen but sound carrots from a home-garden harvest, crated for bulk collection.',
+      areaKey: 'nugegoda',
+      directions: 'Garage entrance, 11 High Level Road, Nugegoda (demo only).',
+      loadingNotes: 'Crates are 20 kg each. Bring a vehicle with a tailgate and your own straps.',
+      formDetails: null,
+      unitLabel: 'g',
+      offered: 80_000,
+      available: 80_000,
+      priceMinor: 10000, // LKR 100.00 per kg
+      minOrderQty: 10_000,
+      startHours: 3,
+      endHours: 10,
+    },
+    {
+      listingId: DEMO_IDS.listings.bakeryDonationCrates,
+      lotId: DEMO_IDS.lots.bakeryCrates,
+      lotRef: 'DEMO-LFB-CRATE-01',
+      vendorId: DEMO_IDS.vendors.lankaFreshOrg,
+      createdBy: DEMO_IDS.profiles.rohan,
+      categoryPolicyId: DEMO_IDS.categoryPolicyExtras.wholesaleBakeryV1,
+      stream: FoodStream.WHOLESALE,
+      mode: OfferMode.DONATION,
+      confirmationPolicy: 'INSTANT',
+      title: 'Day-old bread crates, 30 kg (Demo)',
+      description: 'Day-old loaves for community kitchens. Free for individuals and approved organizations.',
+      areaKey: 'dehiwala',
+      directions: 'Loading bay behind 42 Galle Road, Dehiwala (demo only).',
+      loadingNotes: 'Loading bay opens at pickup start. Bring food-safe covered containers.',
+      formDetails: null,
+      unitLabel: 'g',
+      offered: 30_000,
+      available: 30_000,
+      priceMinor: 0,
+      minOrderQty: 10_000,
+      startHours: 2,
+      endHours: 8,
+    },
+  ];
+
+  for (const s of seeds) {
+    await prisma.lot.upsert({
+      where: { id: s.lotId },
+      update: {},
+      create: {
+        id: s.lotId,
+        vendorId: s.vendorId,
+        externalLotRef: s.lotRef,
+        unitLabel: s.unitLabel,
+        offeredQty: s.offered,
+        availableQty: s.available,
+        heldQty: 0,
+        collectedQty: 0,
+        setAsideQty: s.offered - s.available,
+      },
+    });
+    const start = new Date(now.getTime() + s.startHours * HOUR_MS);
+    const end = new Date(now.getTime() + s.endHours * HOUR_MS);
+    await prisma.listing.upsert({
+      where: { id: s.listingId },
+      update: {},
+      create: {
+        id: s.listingId,
+        lotId: s.lotId,
+        vendorId: s.vendorId,
+        categoryPolicyId: s.categoryPolicyId,
+        stream: s.stream,
+        mode: s.mode,
+        confirmationPolicy: s.confirmationPolicy,
+        status: ListingStatus.ACTIVE,
+        title: s.title,
+        description: s.description,
+        areaKey: s.areaKey,
+        privateDirections: s.directions,
+        loadingNotes: s.loadingNotes,
+        formDetails: s.formDetails ?? undefined,
+        unitPriceMinor: s.priceMinor,
+        minOrderQty: s.minOrderQty,
+        pickupStartAt: start,
+        pickupEndAt: end,
+        eligibilityCutoffAt: end,
+        createdByProfileId: s.createdBy,
+        publishedAt: now,
+      },
+    });
+  }
+}
+
+export async function seedDemoDatabase(prisma: PrismaClient, now: Date = new Date()): Promise<void> {
   // 1. Profiles
   const profilesData = [
     {
@@ -588,6 +811,9 @@ export async function seedDemoDatabase(prisma: PrismaClient): Promise<void> {
       status: ReservationStatus.RESERVED,
     },
   });
+
+  // 8b. Additional categories and live (relative-time) demo offers for discovery (Milestone 2).
+  await seedDiscoveryFixtures(prisma, now);
 
   // 9. Catalog revision rows for Colombo demo areas
   for (const areaKey of DEMO_AREAS) {

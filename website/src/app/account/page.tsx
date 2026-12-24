@@ -38,6 +38,7 @@ export default function AccountPage() {
   const [contactNumber, setContactNumber] = useState('');
   const [operatingAddress, setOperatingAddress] = useState('');
   const [activityDescription, setActivityDescription] = useState('');
+  const [personalRegOptional, setPersonalRegOptional] = useState('');
 
   // New organization application
   const [orgName, setOrgName] = useState('');
@@ -104,6 +105,7 @@ export default function AccountPage() {
           contactNumber,
           operatingAddress,
           activityDescription,
+          ...(personalRegOptional.trim() ? { registrationDetails: personalRegOptional.trim() } : {}),
         },
       });
       setMsg('Wholesale verification request submitted for manual operator review.');
@@ -263,13 +265,40 @@ export default function AccountPage() {
               <p className="text-[#4b554e]">
                 Active listing limit: {me.personalVendorProfile.activeListingLimit} (fully held offers still occupy a slot until closed)
               </p>
+              <div className="pt-2">
+                <Link
+                  href="/sell"
+                  className="inline-flex min-h-[44px] items-center rounded-lg bg-[#1b5e3a] px-4 text-xs font-semibold text-white hover:bg-[#144a2d]"
+                >
+                  Open vendor offers &amp; drafts →
+                </Link>
+              </div>
             </div>
+
+            {me.applications.filter((a) => a.applicationType === 'PERSONAL_VENDOR').slice(0, 1).map((app) => (
+              <div key={app.id} className="rounded-lg border border-[#e2dac9] bg-white p-3.5 text-xs space-y-1">
+                <p className="font-semibold text-[#1e2420]">
+                  Latest personal wholesale verification: {en.statuses[app.status]}
+                </p>
+                {app.reviews[0] ? (
+                  <p className="text-[#4b554e]">
+                    Operator note: {app.reviews[0].reason}
+                  </p>
+                ) : (
+                  <p className="text-[#4b554e]">
+                    Manual operator review pending. Wholesale purchases and retail selling remain active.
+                  </p>
+                )}
+              </div>
+            ))}
 
             {(me.personalVendorProfile.verificationStatus === 'UNVERIFIED' ||
               me.personalVendorProfile.verificationStatus === 'DECLINED') && (
               <form onSubmit={handleRequestVerification} className="space-y-3 border-t border-[#e2dac9] pt-4">
                 <h3 className="font-semibold text-[#1e2420]">Request wholesale verification</h3>
-                <p className="text-xs text-[#4b554e]">{en.auth.fictionalNotice}</p>
+                <p className="text-xs text-[#4b554e]">
+                  {en.auth.fictionalNotice} Supporting photographs of the operation are optional and private.
+                </p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <input
                     required
@@ -286,6 +315,12 @@ export default function AccountPage() {
                     className="min-h-[44px] rounded-lg border border-[#cfc5b1] px-3 text-sm"
                   />
                 </div>
+                <input
+                  placeholder="Business registration details (optional for individuals)"
+                  value={personalRegOptional}
+                  onChange={(e) => setPersonalRegOptional(e.target.value)}
+                  className="min-h-[44px] w-full rounded-lg border border-[#cfc5b1] px-3 text-sm"
+                />
                 <textarea
                   required
                   placeholder="Describe your food or farming activity (fictional)"

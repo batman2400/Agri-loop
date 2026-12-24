@@ -582,6 +582,456 @@
         ]
       }
     },
+    "/api/v1/listings": {
+      "get": {
+        "operationId": "ListingsController_listOwned",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "List offers and used listing slots for the vendor identity of the acting context",
+        "tags": [
+          "Listings & Inventory"
+        ]
+      },
+      "post": {
+        "operationId": "ListingsController_create",
+        "parameters": [
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated operation ID. Reuse it when retrying after a timeout.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateListingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Create a draft offer and its lot under the acting vendor",
+        "tags": [
+          "Listings & Inventory"
+        ]
+      }
+    },
+    "/api/v1/listings/{id}": {
+      "get": {
+        "operationId": "ListingsController_getOwned",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Owner view of one offer including private directions and publication readiness",
+        "tags": [
+          "Listings & Inventory"
+        ]
+      }
+    },
+    "/api/v1/listings/{id}/draft": {
+      "post": {
+        "operationId": "ListingsController_updateDraft",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated operation ID. Reuse it when retrying after a timeout.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateListingDraftDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Update editable fields of a draft. Published terms are frozen.",
+        "tags": [
+          "Listings & Inventory"
+        ]
+      }
+    },
+    "/api/v1/listings/{id}/publish": {
+      "post": {
+        "operationId": "ListingsController_publish",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated operation ID. Reuse it when retrying after a timeout.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Publish a draft. Rechecks vendor, role, verification, completeness and the listing cap under lock (403 / 409 / 422).",
+        "tags": [
+          "Listings & Inventory"
+        ]
+      }
+    },
+    "/api/v1/listings/{id}/withdraw": {
+      "post": {
+        "operationId": "ListingsController_withdraw",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "idempotency-key",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "description": "Client-generated operation ID. Reuse it when retrying after a timeout.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WithdrawListingDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Withdraw an offer: closes the lot, cancels outstanding commitments and notifies affected users",
+        "tags": [
+          "Listings & Inventory"
+        ]
+      }
+    },
+    "/api/v1/areas": {
+      "get": {
+        "operationId": "CatalogController_areas",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Demo pickup areas for manual area selection",
+        "tags": [
+          "Public catalog"
+        ]
+      }
+    },
+    "/api/v1/categories": {
+      "get": {
+        "operationId": "CatalogController_categories",
+        "parameters": [
+          {
+            "name": "stream",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "RETAIL",
+                "WHOLESALE"
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Active category policies (latest version) used by publish forms and filters",
+        "tags": [
+          "Public catalog"
+        ]
+      }
+    },
+    "/api/v1/offers": {
+      "get": {
+        "operationId": "CatalogController_listOffers",
+        "parameters": [
+          {
+            "name": "area",
+            "required": false,
+            "in": "query",
+            "description": "Demo area key. Omit for all areas.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "stream",
+            "required": false,
+            "in": "query",
+            "description": "Defaults to RETAIL.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "RETAIL",
+                "WHOLESALE"
+              ]
+            }
+          },
+          {
+            "name": "mode",
+            "required": false,
+            "in": "query",
+            "description": "Free filter = DONATION, For sale = SALE. Omit for both.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "SALE",
+                "DONATION"
+              ]
+            }
+          },
+          {
+            "name": "category",
+            "required": false,
+            "in": "query",
+            "description": "Category code filter.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "required": false,
+            "in": "query",
+            "description": "Food or vendor name search.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "ending = earliest window end then id (default).",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "ending",
+                "newest"
+              ]
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "description": "Opaque cursor returned as nextCursor.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Public active offers (pages of 20 ordered by earliest pickup end then ID). Hides private contacts, directions and exhausted offers.",
+        "tags": [
+          "Public catalog"
+        ]
+      }
+    },
+    "/api/v1/offers/{id}": {
+      "get": {
+        "operationId": "CatalogController_getOffer",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Public offer detail. Unavailable offers return availability.state=UNAVAILABLE with nearby alternatives instead of an error.",
+        "tags": [
+          "Public catalog"
+        ]
+      }
+    },
+    "/api/v1/vendors/{id}": {
+      "get": {
+        "operationId": "CatalogController_getVendor",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Public vendor profile with currently available offers (no contacts or directions)",
+        "tags": [
+          "Public catalog"
+        ]
+      }
+    },
+    "/api/v1/catalog/sitemap": {
+      "get": {
+        "operationId": "CatalogController_sitemap",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Eligible active offer and public vendor IDs for XML sitemap generation",
+        "tags": [
+          "Public catalog"
+        ]
+      }
+    },
     "/api/v1/reservations": {
       "get": {
         "operationId": "ReservationsController_listReservations",
@@ -662,6 +1112,14 @@
             "schema": {
               "type": "string"
             }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
           }
         ],
         "responses": {
@@ -674,7 +1132,92 @@
             "bearer": []
           }
         ],
-        "summary": "Get authenticated participant activity feed",
+        "summary": "Get authenticated participant activity feed (cursor-paged by event time then ID)",
+        "tags": [
+          "Activity & Reporting"
+        ]
+      }
+    },
+    "/api/v1/operations/{action}/{key}": {
+      "get": {
+        "operationId": "ActivityController_getOperation",
+        "parameters": [
+          {
+            "name": "action",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "key",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Look up a durable operation by action and Idempotency-Key for the signed-in actor and context",
+        "tags": [
+          "Activity & Reporting"
+        ]
+      }
+    },
+    "/api/v1/revisions": {
+      "get": {
+        "operationId": "ActivityController_getRevisions",
+        "parameters": [
+          {
+            "name": "authorization",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Read public catalog revisions and (when a valid Bearer token is sent) the caller personal inbox revision",
+        "tags": [
+          "Activity & Reporting"
+        ]
+      }
+    },
+    "/api/v1/revisions/stream": {
+      "get": {
+        "operationId": "ActivityController_streamRevisions",
+        "parameters": [
+          {
+            "name": "authorization",
+            "required": true,
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "summary": "Server-Sent Events revision signal stream for local/demo browsers when Supabase Realtime is not configured",
         "tags": [
           "Activity & Reporting"
         ]
@@ -1019,6 +1562,163 @@
           "vendorId",
           "stream"
         ]
+      },
+      "CreateListingDto": {
+        "type": "object",
+        "properties": {
+          "vendorId": {
+            "type": "string",
+            "description": "Vendor profile that owns the offer. The acting context must match its owner."
+          },
+          "stream": {
+            "type": "string",
+            "enum": [
+              "RETAIL",
+              "WHOLESALE"
+            ]
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "SALE",
+              "DONATION"
+            ]
+          },
+          "categoryCode": {
+            "type": "string",
+            "description": "Active category policy code, e.g. retail-bakery."
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "lotRef": {
+            "type": "string",
+            "description": "Unique supplier lot reference. Generated when omitted."
+          },
+          "quantity": {
+            "type": "string",
+            "description": "Bundles (whole numbers) for retail, kilograms with up to 3 decimals for wholesale."
+          },
+          "priceLkr": {
+            "type": "string",
+            "description": "LKR per bundle (retail) or per kg (wholesale), up to 2 decimals. Must be 0 or omitted for donations."
+          },
+          "minimumKg": {
+            "type": "string",
+            "description": "Wholesale bulk minimum in kg (up to 3 decimals)."
+          },
+          "confirmationPolicy": {
+            "type": "string",
+            "enum": [
+              "INSTANT",
+              "MANUAL"
+            ],
+            "description": "Required for wholesale sales and donations. Frozen on publication."
+          },
+          "loadingNotes": {
+            "type": "string"
+          },
+          "areaKey": {
+            "type": "string"
+          },
+          "privateDirections": {
+            "type": "string",
+            "description": "Exact directions, revealed only to the confirmed collector."
+          },
+          "pickupStartAt": {
+            "type": "string",
+            "description": "ISO 8601 instant (UTC offset required). Displayed in Asia/Colombo."
+          },
+          "pickupEndAt": {
+            "type": "string"
+          },
+          "eligibilityCutoffAt": {
+            "type": "string",
+            "description": "Defaults to the pickup end."
+          },
+          "formDetails": {
+            "type": "object",
+            "description": "Category-specific answers, e.g. { \"allergenNote\": \"Contains gluten\" }."
+          }
+        },
+        "required": [
+          "vendorId",
+          "stream",
+          "mode"
+        ]
+      },
+      "UpdateListingDraftDto": {
+        "type": "object",
+        "properties": {
+          "mode": {
+            "type": "string",
+            "enum": [
+              "SALE",
+              "DONATION"
+            ]
+          },
+          "categoryCode": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "description": {
+            "type": "string"
+          },
+          "lotRef": {
+            "type": "string"
+          },
+          "quantity": {
+            "type": "string"
+          },
+          "priceLkr": {
+            "type": "string"
+          },
+          "minimumKg": {
+            "type": "string"
+          },
+          "confirmationPolicy": {
+            "type": "string",
+            "enum": [
+              "INSTANT",
+              "MANUAL"
+            ]
+          },
+          "loadingNotes": {
+            "type": "string"
+          },
+          "areaKey": {
+            "type": "string"
+          },
+          "privateDirections": {
+            "type": "string"
+          },
+          "pickupStartAt": {
+            "type": "string"
+          },
+          "pickupEndAt": {
+            "type": "string"
+          },
+          "eligibilityCutoffAt": {
+            "type": "string"
+          },
+          "formDetails": {
+            "type": "object"
+          }
+        }
+      },
+      "WithdrawListingDto": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "description": "Shown to affected participants in their activity feed."
+          }
+        }
       }
     }
   }

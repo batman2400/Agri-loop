@@ -23,7 +23,9 @@ import {
   hasOrgPermission,
 } from '../../common/auth/org-permissions';
 import { TokenVerifierService } from '../../common/auth/token-verifier.service';
+import { isKnownArea } from '../../common/domain/areas';
 import { PrismaService } from '../../common/prisma/prisma.service';
+import { bumpCatalogRevision, bumpInboxRevision } from '../../common/realtime/revisions';
 import type {
   AddMemberDto,
   ChangeMemberRoleDto,
@@ -177,6 +179,18 @@ export class AccountsService {
       throw new ForbiddenException({
         code: 'EMAIL_VERIFICATION_REQUIRED',
         message: 'Verify your email address before submitting an organization application.',
+      });
+    }
+    if (!isKnownArea(dto.areaKey.trim())) {
+      throw new UnprocessableEntityException({
+        code: 'UNKNOWN_AREA',
+        message: 'Choose one of the supported Colombo demo pickup areas.',
+      });
+    }
+    if (!dto.registrationDetails || dto.registrationDetails.trim().length === 0) {
+      throw new UnprocessableEntityException({
+        code: 'REGISTRATION_REQUIRED',
+        message: 'Organization registration details are required.',
       });
     }
 
@@ -394,6 +408,24 @@ export class AccountsService {
           reason: dto.reason.trim(),
         },
       });
+
+      const memberIds = org.memberships.map((m) => m.profileId);
+      for (const memberId of memberIds) {
+        await tx.activityEvent.create({
+          data: {
+            recipientProfileId: memberId,
+            actingContext: `org:${org.id}`,
+            eventType: `ORGANIZATION_${dto.decision}`,
+            resourceType: 'organization',
+            resourceId: org.id,
+            summary: `${org.name} was marked ${dto.decision.toLowerCase()} by an operator: ${dto.reason.trim()}`,
+          },
+        });
+      }
+      await bumpInboxRevision(tx, memberIds);
+      if (org.organizationType === 'VENDOR') {
+        await bumpCatalogRevision(tx, [org.areaKey]);
+      }
 
       return updated;
     });
@@ -684,6 +716,12 @@ export class AccountsService {
   }
 
   async createVendor(actor: RequestActor, dto: CreateVendorDto) {
+    if (!isKnownArea(dto.areaKey.trim())) {
+      throw new UnprocessableEntityException({
+        code: 'UNKNOWN_AREA',
+        message: 'Choose one of the supported Colombo demo pickup areas.',
+      });
+    }
     if (dto.ownerType === 'PERSONAL') {
       if (!actor.emailVerified) {
         throw new ForbiddenException({
@@ -879,6 +917,23 @@ export class AccountsService {
           reason: dto.reason.trim(),
         },
       });
+
+      if (vendor.personalProfileId) {
+        await tx.activityEvent.create({
+          data: {
+            recipientProfileId: vendor.personalProfileId,
+            actingContext: 'personal',
+            eventType: `PERSONAL_VENDOR_${dto.decision}`,
+            resourceType: 'vendor_profile',
+            resourceId: vendor.id,
+            summary:
+              dto.decision === 'APPROVED'
+                ? `${vendor.publicDisplayName} is verified for wholesale publishing (up to 10 active offers).`
+                : `Wholesale verification for ${vendor.publicDisplayName} was declined: ${dto.reason.trim()}. Basic retail access remains active.`,
+          },
+        });
+        await bumpInboxRevision(tx, [vendor.personalProfileId]);
+      }
 
       return updatedVendor;
     });
